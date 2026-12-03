@@ -5,6 +5,9 @@
   "description": "P2P multiplayer snake game for mobile, built on Pear for Mobile",
   "upgrade": "pear://wx7g7ju1i3kdtkoz67bnn6ihmz978kdr5ttas4fwfnwpbphaw4by",
   "main": "index.ts",
+  "metrics": {
+    "token": ""
+  },
   "imports": {
     "pear-runtime": {
       "ios": "pear-mobile",
@@ -21,8 +24,8 @@
     "prebuild": "npx expo prebuild",
     "build:ios": "bash scripts/build-ios.sh",
     "build:android": "bash scripts/build-android.sh",
-    "start": "expo start --port 8099",
-    "ios": "expo run:ios --port 8099",
+    "start": "expo start --port 8081",
+    "ios": "expo run:ios --port 8081",
     "android": "expo run:android",
     "production:ios": "npx expo run:ios --configuration Release",
     "production:android": "npx expo run:android --variant release",
@@ -44,6 +47,7 @@
     "expo": "^55.0.8",
     "expo-build-properties": "~55.0.10",
     "expo-clipboard": "~55.0.15",
+    "expo-file-system": "~55.0.26",
     "expo-modules-core": "^55.0.17",
     "expo-splash-screen": "~55.0.23",
     "expo-status-bar": "~55.0.4",
@@ -52,6 +56,7 @@
     "graceful-goodbye": "^1.3.3",
     "hypercore-crypto": "^3.4.2",
     "hyperswarm": "^4.17.0",
+    "pear-metrics": "file:../pear-metrics",
     "pear-mobile": "^4.3.0",
     "pear-runtime-react-native": "^3.0.1",
     "react": "19.2.0",

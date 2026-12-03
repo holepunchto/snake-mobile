@@ -3,11 +3,13 @@ const Hyperswarm = require('hyperswarm')
 const Corestore = require('corestore')
 const goodbye = require('graceful-goodbye')
 const FramedStream = require('framed-stream')
+const PearMetrics = require('pear-metrics')
 const crypto = require('hypercore-crypto')
 const b4a = require('b4a')
 const path = require('bare-path')
 const storage = require('bare-storage')
 const { isBareKit } = require('which-runtime')
+const pkg = require('../package.json')
 
 // On desktop, Bare.argv starts with the executable path (argv[0]) and the
 // worker entry path (argv[1]); on mobile (BareKit) the passed args land at
@@ -47,6 +49,22 @@ pear.updater.on('updated', () => send({ type: 'updated' }))
 pear.on('minver-required', ({ minver }) => send({ type: 'minverRequired', minver }))
 
 const gameSwarm = new Hyperswarm()
+
+// Off until the user opts in. Needs the app token in package.json
+// (metrics.token). Measures both swarms and sends over the updater swarm's DHT
+// node, so the sending does not show in the game swarm's numbers.
+const metrics = pkg.metrics?.token
+  ? new PearMetrics({
+      swarms: { game: gameSwarm, updater: updaterSwarm },
+      version: updaterConfig.version,
+      storage: path.join(updaterConfig.dir, 'pear-metrics'),
+      token: pkg.metrics.token,
+      dht: updaterSwarm.dht
+    })
+  : null
+
+if (metrics) metrics.on('sample', (sample) => send({ type: 'metricsSample', sample }))
+else console.warn('pear-metrics: no token in package.json, metrics are off')
 
 // Only one game topic is ever joined at a time. `joined` holds it while a game
 // is live and doubles as the gate below: leaving stops us announcing the topic,
@@ -152,6 +170,8 @@ pipe.on('data', async (data) => {
     for (const peer of gameSwarm.connections) {
       peer.write(msg.data)
     }
+  } else if (msg.type === 'metrics' && metrics) {
+    enqueue(() => (msg.enabled ? metrics.enable() : metrics.disable()))
   } else if (msg.type === 'applyUpdate') {
     // Report failures back: without this a throw here is swallowed by the async
     // handler and the banner sits on "Applying..." forever with no reason given.
@@ -166,6 +186,7 @@ pipe.on('data', async (data) => {
 })
 
 goodbye(async () => {
+  if (metrics) await metrics.close() // keeps the log: shutdown is not an opt-out
   clearTimeout(announceTimer)
   joined = null
   await gameSwarm.destroy()

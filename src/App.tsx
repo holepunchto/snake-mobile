@@ -19,7 +19,7 @@ import FramedStream from 'framed-stream'
 import b4a from 'b4a'
 
 import bundle from './worker.bundle.js'
-import { version, upgrade, name, productName } from '../package.json'
+import { version, upgrade, name, productName, metrics } from '../package.json'
 import { SnakeGame } from './game/engine'
 import { TILES, Direction } from './game/constants'
 import { SetupScreen } from './screens/SetupScreen'
@@ -28,8 +28,11 @@ import { UpdateBanner, UpdateStatus } from './components/UpdateBanner'
 import { AnimatedSplash } from './components/AnimatedSplash'
 import { theme } from './theme'
 import { restartAfterUpdate } from './restart'
+import { loadMetricsOptIn, saveMetricsOptIn } from './metrics-opt-in'
 
 const appName = productName ?? name
+// Without an app token the worker has no metrics to switch on (see workers/main.js)
+const hasMetrics = Boolean(metrics?.token)
 const canReloadUpdate = typeof globalThis.expo?.reloadAppAsync === 'function'
 
 // Hold the native splash until the AnimatedSplash overlay has painted its
@@ -55,6 +58,7 @@ export default function App() {
   const [minver, setMinver] = useState('')
   const [error, setError] = useState('')
   const [splashDone, setSplashDone] = useState(false)
+  const [metricsOptIn, setMetricsOptIn] = useState(loadMetricsOptIn)
   const [renderCount, forceRender] = useReducer((n: number) => n + 1, 0)
 
   const pipeRef = useRef<FramedStream | null>(null)
@@ -98,6 +102,7 @@ export default function App() {
       handleMessage(msg)
     })
     pipe.on('error', (err) => console.error(err))
+    if (hasMetrics && metricsOptIn) sendToWorker({ type: 'metrics', enabled: true })
 
     return () => {
       cancelRestart.current?.()
@@ -165,6 +170,9 @@ export default function App() {
         forceRender()
         break
       }
+      case 'metricsSample':
+        console.log('metrics sample', JSON.stringify(msg.sample))
+        break
       case 'update':
         setPeers(msg.connections)
         break
@@ -202,6 +210,12 @@ export default function App() {
     sendToWorker({ type: 'applyUpdate' })
   }
 
+  function changeMetricsOptIn(enabled: boolean) {
+    setMetricsOptIn(enabled)
+    saveMetricsOptIn(enabled)
+    sendToWorker({ type: 'metrics', enabled })
+  }
+
   // Stable across ticks so the memoized DPad does not remount its buttons.
   const handleDirection = useCallback((dir: Direction) => {
     gameRef.current?.setDirection(dir)
@@ -212,7 +226,15 @@ export default function App() {
       <StatusBar style='light' />
       <UpdateBanner status={updateStatus} minver={minver} error={error} onApply={applyUpdate} />
 
-      {screen === 'setup' && <SetupScreen onCreate={createGame} onJoin={joinGame} />}
+      {screen === 'setup' && (
+        <SetupScreen
+          onCreate={createGame}
+          onJoin={joinGame}
+          hasMetrics={hasMetrics}
+          metricsOptIn={metricsOptIn}
+          onMetricsOptInChange={changeMetricsOptIn}
+        />
+      )}
 
       {screen === 'loading' && (
         <View style={styles.centered}>
