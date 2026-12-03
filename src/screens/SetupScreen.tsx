@@ -5,13 +5,20 @@ import { theme } from '../theme'
 type Props = {
   onCreate: () => void
   onJoin: (topic: string) => void
+  hasMetrics: boolean
   metricsOptIn: boolean
   onMetricsOptInChange: (enabled: boolean) => void
 }
 
 // Port of the desktop setup view (#setup): Create a new game, or join an
 // existing one by pasting its topic.
-export function SetupScreen({ onCreate, onJoin, metricsOptIn, onMetricsOptInChange }: Props) {
+export function SetupScreen({
+  onCreate,
+  onJoin,
+  hasMetrics,
+  metricsOptIn,
+  onMetricsOptInChange
+}: Props) {
   const [topic, setTopic] = useState('')
 
   return (
@@ -51,15 +58,17 @@ export function SetupScreen({ onCreate, onJoin, metricsOptIn, onMetricsOptInChan
         <Text style={styles.buttonText}>Join</Text>
       </Pressable>
 
-      <View style={styles.metricsRow}>
-        <Switch
-          value={metricsOptIn}
-          onValueChange={onMetricsOptInChange}
-          trackColor={{ true: theme.accent }}
-          accessibilityLabel='Collect network metrics'
-        />
-        <Text style={styles.metricsLabel}>Collect network metrics</Text>
-      </View>
+      {hasMetrics && (
+        <View style={styles.metricsRow}>
+          <Switch
+            value={metricsOptIn}
+            onValueChange={onMetricsOptInChange}
+            trackColor={{ true: theme.accent }}
+            accessibilityLabel='Collect network metrics'
+          />
+          <Text style={styles.metricsLabel}>Collect network metrics</Text>
+        </View>
+      )}
     </View>
   )
 }

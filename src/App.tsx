@@ -19,7 +19,7 @@ import FramedStream from 'framed-stream'
 import b4a from 'b4a'
 
 import bundle from './worker.bundle.js'
-import { version, upgrade, name, productName } from '../package.json'
+import { version, upgrade, name, productName, metrics } from '../package.json'
 import { SnakeGame } from './game/engine'
 import { TILES, Direction } from './game/constants'
 import { SetupScreen } from './screens/SetupScreen'
@@ -31,6 +31,8 @@ import { restartAfterUpdate } from './restart'
 import { loadMetricsOptIn, saveMetricsOptIn } from './metrics-opt-in'
 
 const appName = productName ?? name
+// Without an app token the worker has no metrics to switch on (see workers/main.js)
+const hasMetrics = Boolean(metrics?.token)
 const canReloadUpdate = typeof globalThis.expo?.reloadAppAsync === 'function'
 
 // Hold the native splash until the AnimatedSplash overlay has painted its
@@ -100,7 +102,7 @@ export default function App() {
       handleMessage(msg)
     })
     pipe.on('error', (err) => console.error(err))
-    if (metricsOptIn) sendToWorker({ type: 'metrics', enabled: true })
+    if (hasMetrics && metricsOptIn) sendToWorker({ type: 'metrics', enabled: true })
 
     return () => {
       cancelRestart.current?.()
@@ -228,6 +230,7 @@ export default function App() {
         <SetupScreen
           onCreate={createGame}
           onJoin={joinGame}
+          hasMetrics={hasMetrics}
           metricsOptIn={metricsOptIn}
           onMetricsOptInChange={changeMetricsOptIn}
         />

@@ -77,7 +77,7 @@ In development (`npm run ios` / `npm run android`) the app passes `__DEV__` to t
 
 [pear-metrics](https://github.com/probe-lab/pear-metrics) samples the game swarm, the updater swarm and the worker's event loop. It is off until you switch on **Collect network metrics**. The choice is saved, so it stays on after a restart until you switch it off. Once a minute it stores a sample, sealed so that only the collector can read it, and sends it to the blind peers in the app token. The sample is also logged to the Metro console.
 
-Metrics need the app token from `pear-metrics-collector --init` in `metrics.token` in `package.json`. Without a token the switch does nothing. Run `npm run bundle:bare` after you change the token.
+Metrics need the app token from `pear-metrics-collector --init` in `metrics.token` in `package.json`. Without a token the switch is not shown. Run `npm run bundle:bare` after you change the token.
 
 Switching metrics off deletes the samples that are stored on this device. Closing the app keeps them.
 
