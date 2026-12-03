@@ -19,19 +19,21 @@ The game itself — snake movement, wrapping, collisions, food placement — liv
 
 **IPC protocol** (identical to the desktop build)
 
-| Direction     | Message                           | Meaning                                     |
-| ------------- | --------------------------------- | ------------------------------------------- |
-| view → worker | `{ type: 'join', topic }`         | Join or create a game (null topic = create) |
-| view → worker | `{ type: 'send', data }`          | Broadcast game state to peers               |
-| view → worker | `{ type: 'applyUpdate' }`         | Apply a downloaded OTA update               |
-| worker → view | `{ type: 'ready', id, topic }`    | Swarm flushed, game can start               |
-| worker → view | `{ type: 'connected', id }`       | Peer joined                                 |
-| worker → view | `{ type: 'disconnected', id }`    | Peer dropped                                |
-| worker → view | `{ type: 'data', id, payload }`   | Game state from a peer                      |
-| worker → view | `{ type: 'update', connections }` | Peer count changed                          |
-| worker → view | `{ type: 'updating' }`            | An OTA update is downloading                |
-| worker → view | `{ type: 'updated' }`             | An OTA update is ready to apply             |
-| worker → view | `{ type: 'updateApplied' }`       | Reply after an update was applied           |
+| Direction     | Message                             | Meaning                                     |
+| ------------- | ----------------------------------- | ------------------------------------------- |
+| view → worker | `{ type: 'join', topic }`           | Join or create a game (null topic = create) |
+| view → worker | `{ type: 'send', data }`            | Broadcast game state to peers               |
+| view → worker | `{ type: 'applyUpdate' }`           | Apply a downloaded OTA update               |
+| view → worker | `{ type: 'metrics', enabled }`      | Opt in to or out of metrics                 |
+| worker → view | `{ type: 'metricsSample', sample }` | A metrics sample, while opted in            |
+| worker → view | `{ type: 'ready', id, topic }`      | Swarm flushed, game can start               |
+| worker → view | `{ type: 'connected', id }`         | Peer joined                                 |
+| worker → view | `{ type: 'disconnected', id }`      | Peer dropped                                |
+| worker → view | `{ type: 'data', id, payload }`     | Game state from a peer                      |
+| worker → view | `{ type: 'update', connections }`   | Peer count changed                          |
+| worker → view | `{ type: 'updating' }`              | An OTA update is downloading                |
+| worker → view | `{ type: 'updated' }`               | An OTA update is ready to apply             |
+| worker → view | `{ type: 'updateApplied' }`         | Reply after an update was applied           |
 
 ## Controls
 
@@ -70,6 +72,18 @@ npm run android
 Use `npm start` to (re)start just the Metro bundler without rebuilding. `npm run ios` and `npm start` use Metro **port 8099**. A dev build loads its JS from Metro; a release build (`npm run production:ios`) embeds the bundle and ignores Metro.
 
 In development (`npm run ios` / `npm run android`) the app passes `__DEV__` to the worker so OTA updates are disabled, mirroring the desktop `--no-updates` default.
+
+## Metrics
+
+[pear-metrics](https://github.com/probe-lab/pear-metrics) samples the game swarm, the updater swarm and the worker's event loop. It is off until you switch on **Collect network metrics**. The choice is saved, so it stays on after a restart until you switch it off. Once a minute it stores a sample, sealed so that only the collector can read it, and sends it to the blind peers in the app token. The sample is also logged to the Metro console.
+
+Metrics need the app token from `pear-metrics-collector --init` in `metrics.token` in `package.json`. Without a token the switch does nothing. Run `npm run bundle:bare` after you change the token.
+
+Switching metrics off deletes the samples that are stored on this device. Closing the app keeps them.
+
+The samples go over the DHT node of the updater swarm, so the sending does not show in the game swarm's numbers. Each sample says which node sends. The blind peers must be reachable on the public DHT.
+
+During development, `pear-metrics` is a local link: clone it next to this folder and run `npm install` in it.
 
 ## Releases
 

@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Image, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
 import { theme } from '../theme'
 
 type Props = {
   onCreate: () => void
   onJoin: (topic: string) => void
+  metricsOptIn: boolean
+  onMetricsOptInChange: (enabled: boolean) => void
 }
 
 // Port of the desktop setup view (#setup): Create a new game, or join an
 // existing one by pasting its topic.
-export function SetupScreen({ onCreate, onJoin }: Props) {
+export function SetupScreen({ onCreate, onJoin, metricsOptIn, onMetricsOptInChange }: Props) {
   const [topic, setTopic] = useState('')
 
   return (
@@ -48,6 +50,16 @@ export function SetupScreen({ onCreate, onJoin }: Props) {
       >
         <Text style={styles.buttonText}>Join</Text>
       </Pressable>
+
+      <View style={styles.metricsRow}>
+        <Switch
+          value={metricsOptIn}
+          onValueChange={onMetricsOptInChange}
+          trackColor={{ true: theme.accent }}
+          accessibilityLabel='Collect network metrics'
+        />
+        <Text style={styles.metricsLabel}>Collect network metrics</Text>
+      </View>
     </View>
   )
 }
@@ -110,5 +122,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     minWidth: 220,
     marginBottom: 16
+  },
+  metricsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 40
+  },
+  metricsLabel: {
+    color: theme.text,
+    fontFamily: theme.mono
   }
 })

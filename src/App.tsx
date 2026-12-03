@@ -28,6 +28,7 @@ import { UpdateBanner, UpdateStatus } from './components/UpdateBanner'
 import { AnimatedSplash } from './components/AnimatedSplash'
 import { theme } from './theme'
 import { restartAfterUpdate } from './restart'
+import { loadMetricsOptIn, saveMetricsOptIn } from './metrics-opt-in'
 
 const appName = productName ?? name
 const canReloadUpdate = typeof globalThis.expo?.reloadAppAsync === 'function'
@@ -55,6 +56,7 @@ export default function App() {
   const [minver, setMinver] = useState('')
   const [error, setError] = useState('')
   const [splashDone, setSplashDone] = useState(false)
+  const [metricsOptIn, setMetricsOptIn] = useState(loadMetricsOptIn)
   const [renderCount, forceRender] = useReducer((n: number) => n + 1, 0)
 
   const pipeRef = useRef<FramedStream | null>(null)
@@ -98,6 +100,7 @@ export default function App() {
       handleMessage(msg)
     })
     pipe.on('error', (err) => console.error(err))
+    if (metricsOptIn) sendToWorker({ type: 'metrics', enabled: true })
 
     return () => {
       cancelRestart.current?.()
@@ -165,6 +168,9 @@ export default function App() {
         forceRender()
         break
       }
+      case 'metricsSample':
+        console.log('metrics sample', JSON.stringify(msg.sample))
+        break
       case 'update':
         setPeers(msg.connections)
         break
@@ -202,6 +208,12 @@ export default function App() {
     sendToWorker({ type: 'applyUpdate' })
   }
 
+  function changeMetricsOptIn(enabled: boolean) {
+    setMetricsOptIn(enabled)
+    saveMetricsOptIn(enabled)
+    sendToWorker({ type: 'metrics', enabled })
+  }
+
   // Stable across ticks so the memoized DPad does not remount its buttons.
   const handleDirection = useCallback((dir: Direction) => {
     gameRef.current?.setDirection(dir)
@@ -212,7 +224,14 @@ export default function App() {
       <StatusBar style='light' />
       <UpdateBanner status={updateStatus} minver={minver} error={error} onApply={applyUpdate} />
 
-      {screen === 'setup' && <SetupScreen onCreate={createGame} onJoin={joinGame} />}
+      {screen === 'setup' && (
+        <SetupScreen
+          onCreate={createGame}
+          onJoin={joinGame}
+          metricsOptIn={metricsOptIn}
+          onMetricsOptInChange={changeMetricsOptIn}
+        />
+      )}
 
       {screen === 'loading' && (
         <View style={styles.centered}>
